@@ -1,0 +1,12 @@
+config:
+  target: "https://www.saucedemo.com"
+  engines:
+    playwright: {}
+  processor: "./ui-load-test.js"
+  phases:
+    - duration: 30
+      arrivalRate: 2
+
+scenarios:
+  - engine: playwright
+    testFunction: "loginFlow"
