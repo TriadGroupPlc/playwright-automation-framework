@@ -2,10 +2,13 @@ import { test, expect } from '@playwright/test';
 import { InventoryPage } from '../../pages/InventoryPage';
 import { LoginPage } from '../../pages/LoginPage';
 
+const username = process.env.SAUCE_USERNAME!;
+const password = process.env.SAUCE_PASSWORD!;
+
 test('user can login with valid credentials', async ({ page }) => {
     await page.goto('/');
-    await page.getByPlaceholder('Username').fill('standard_user');
-    await page.getByPlaceholder('Password').fill('secret_sauce');
+    await page.getByPlaceholder('Username').fill(username);
+    await page.getByPlaceholder('Password').fill(password);
     await page.getByRole('button', { name: 'Login' }).click();
     await expect(page).toHaveURL(/.*inventory.html/);
     
@@ -16,7 +19,7 @@ test('user can add item to cart', async ({ page }) => {
     const inventoryPage = new InventoryPage(page);
 
     await loginPage.goto();
-    await loginPage.login('standard_user', 'secret_sauce');
+    await loginPage.login(username, password);
     await inventoryPage.addItemToCart('Sauce Labs Backpack');
 
     await expect(inventoryPage.cartBadge).toHaveText('1');
@@ -29,7 +32,7 @@ test('user can remove an item from cart', async ({ page }) => {
   const inventoryPage = new InventoryPage(page);
 
   await loginPage.goto();
-  await loginPage.login('standard_user', 'secret_sauce');
+  await loginPage.login(username, password);
   await inventoryPage.addItemToCart('Sauce Labs Backpack');
   await expect(inventoryPage.cartBadge).toHaveText('1');
 

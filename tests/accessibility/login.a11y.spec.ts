@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+const username = process.env.SAUCE_USERNAME!;
+const password = process.env.SAUCE_PASSWORD!;
+
 test('login page has no WCAG 2.1 AA violations', async ({ page }) => {
   await page.goto('/');
 
@@ -16,11 +19,11 @@ test('login form is fully keyboard accessible', async ({ page }) => {
 
   await page.keyboard.press('Tab');
   await expect(page.getByPlaceholder('Username')).toBeFocused();
-  await page.keyboard.type('standard_user');
+  await page.keyboard.type(username);
 
   await page.keyboard.press('Tab');
   await expect(page.getByPlaceholder('Password')).toBeFocused();
-  await page.keyboard.type('secret_sauce');
+  await page.keyboard.type(password);
 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Login' })).toBeFocused();

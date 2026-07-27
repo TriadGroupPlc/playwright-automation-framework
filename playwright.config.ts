@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
+import 'dotenv/config';
 
 // Converts .feature + .steps.ts files into real Playwright tests
 const bddTestDir = defineBddConfig({
@@ -25,7 +26,7 @@ export default defineConfig({
 
   // Shared settings applied to every project below
   use: {
-    baseURL: 'https://www.saucedemo.com',
+    baseURL: process.env.BASE_URL,
     // Capture a full trace only when a test fails and retries
     trace: 'on-first-retry',
   },
@@ -50,5 +51,8 @@ export default defineConfig({
     { name: 'nf-chromium', testDir: 'tests/non-functional', use: { ...devices['Desktop Chrome'] } },
     { name: 'nf-firefox', testDir: 'tests/non-functional', use: { ...devices['Desktop Firefox'] } },
     { name: 'nf-webkit', testDir: 'tests/non-functional', use: { ...devices['Desktop Safari'] } },
+    
+    // API tests (no browser needed — direct HTTP requests)
+    { name: 'api', testDir: 'tests/api', use: { baseURL: process.env.API_BASE_URL } },
   ],
 });

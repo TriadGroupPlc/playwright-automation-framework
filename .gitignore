@@ -5,3 +5,9 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+.env
+
+# Generated build outputs
+/.features-gen/
+/load/report.json
+
