@@ -1,0 +1,36 @@
+name: Update Visual Snapshots
+
+# Manual only. Regenerates the Chromium pixel baseline on Linux (matching the
+# CI runner) and uploads it as an artifact for review. Nothing is committed
+# here — download the artifact, check the screenshot is correct, then commit it.
+on:
+  workflow_dispatch:
+
+jobs:
+  update-snapshots:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+      # -g confines the run to the pixel test so the committed ARIA snapshot
+      # is not regenerated as a side effect.
+      - name: Regenerate Chromium pixel baseline
+        run: npx playwright test --project=nf-chromium -g "pixel screenshot" --update-snapshots
+        continue-on-error: true
+      - name: Upload baseline for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-chromium-baseline
+          path: tests/non-functional/visual.spec.ts-snapshots/login-page-nf-chromium-linux.png
+          retention-days: 7
+          if-no-files-found: error
