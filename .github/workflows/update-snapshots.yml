@@ -13,8 +13,8 @@ jobs:
     env:
       BASE_URL: ${{ vars.BASE_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
       - name: Install dependencies
@@ -28,7 +28,7 @@ jobs:
         continue-on-error: true
       - name: Upload baseline for review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: linux-chromium-baseline
           path: tests/non-functional/visual.spec.ts-snapshots/login-page-nf-chromium-linux.png
