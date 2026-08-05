@@ -87,7 +87,7 @@ npx playwright install --with-deps
 
 ### Environment variables
 
-Create a `.env` file at the project root. It's gitignored and should never be committed. All seven variables below are required:
+Create a `.env` file at the project root. It's gitignored and should never be committed. All five variables below are required:
 
 ```
 BASE_URL=https://www.saucedemo.com
@@ -95,8 +95,6 @@ API_BASE_URL=https://reqres.in
 
 SAUCE_USERNAME=standard_user
 SAUCE_PASSWORD=secret_sauce
-SAUCE_INVALID_USERNAME=invalid_user
-SAUCE_INVALID_PASSWORD=wrong_password
 
 REQRES_API_KEY=<your reqres.in API key>
 ```
@@ -105,8 +103,7 @@ REQRES_API_KEY=<your reqres.in API key>
 |---|---|
 | `BASE_URL` | Shared `baseURL` for all browser projects; Artillery load test target |
 | `API_BASE_URL` | `baseURL` for the `api` project only |
-| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | Functional specs, accessibility specs, BDD valid-login step, load test |
-| `SAUCE_INVALID_USERNAME` / `SAUCE_INVALID_PASSWORD` | BDD invalid-login step |
+| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | Functional specs, accessibility specs, load test |
 | `REQRES_API_KEY` | API authentication test |
 
 There's no `.env.example` committed; the block above is the reference. A missing variable won't give you a clear error. It comes through as an empty string, so a login test fails on an unexpected page state rather than on a config message. If tests start failing in ways that make no sense, check `.env` first.
@@ -207,7 +204,17 @@ No local command for this one. The ZAP baseline scan only runs through GitHub Ac
 
 Login and cart operations against SauceDemo, split across both authoring styles.
 
-`features/login.feature` holds two scenarios: a successful login with valid credentials, and a failed login with invalid ones. No credential values appear in the Gherkin. The steps read them from environment variables, so the feature file just says `When I log in with valid credentials`.
+`features/login.feature` holds two Scenario Outlines: one for a successful login, one for the ways a login can fail. The failing outline covers an unknown user, a locked-out account, an empty username, an empty password, and a valid user with the wrong password. It asserts only that an error appears, not which error, so adding a row is cheap.
+
+Credentials sit as literal values in the Examples tables. SauceDemo prints them on its own login page, so there's nothing to protect, and keeping them literal is what makes the tables readable and easy to extend. For anything that is genuinely sensitive, the step definition resolves a value written as `${SOME_VAR}` from the environment instead:
+
+```gherkin
+Examples:
+  | username          | password          |
+  | ${ADMIN_USERNAME} | ${ADMIN_PASSWORD} |
+```
+
+Anything not in that form is passed through as written. A `${VAR}` reference to a variable that isn't set throws, rather than silently logging in as an empty string.
 
 `tests/functional/login.spec.ts` holds three tests: login with valid credentials, add an item to the cart, remove an item from the cart. The two cart tests log in first through the `LoginPage` Page Object, then assert on the cart badge count.
 
@@ -272,8 +279,6 @@ CI won't pass until these exist under **Settings → Secrets and variables → A
 |---|
 | `SAUCE_USERNAME` |
 | `SAUCE_PASSWORD` |
-| `SAUCE_INVALID_USERNAME` |
-| `SAUCE_INVALID_PASSWORD` |
 | `REQRES_API_KEY` |
 
 The split is deliberate. Secrets get masked in workflow logs, with every occurrence replaced by `***`. That's what you want for credentials. For a base URL it's actively unhelpful: masked URLs make failure output hard to read, and would redact the target from the ZAP scan report, which is a report about that URL. Variables aren't masked, so they stay readable.
