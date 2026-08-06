@@ -37,11 +37,6 @@ export default defineConfig({
     { name: 'bdd-firefox', testDir: bddTestDir, use: { ...devices['Desktop Firefox'] } },
     { name: 'bdd-webkit', testDir: bddTestDir, use: { ...devices['Desktop Safari'] } },
 
-    // Hand-written functional tests (plain .spec.ts), one project per browser
-    { name: 'spec-chromium', testDir: 'tests/functional', use: { ...devices['Desktop Chrome'] } },
-    { name: 'spec-firefox', testDir: 'tests/functional', use: { ...devices['Desktop Firefox'] } },
-    { name: 'spec-webkit', testDir: 'tests/functional', use: { ...devices['Desktop Safari'] } },
-
     // Accessibility tests (axe-core scans), one project per browser
     { name: 'a11y-chromium', testDir: 'tests/accessibility', use: { ...devices['Desktop Chrome'] } },
     { name: 'a11y-firefox', testDir: 'tests/accessibility', use: { ...devices['Desktop Firefox'] } },

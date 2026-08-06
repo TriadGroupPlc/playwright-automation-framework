@@ -4,9 +4,9 @@
 
 A reusable QA automation framework built on Playwright, meant to be picked up by other teams rather than tied to one project. It covers functional, accessibility, non-functional, load, security and API testing from a single codebase and one set of dependencies.
 
-There are two authoring styles in here, deliberately. BDD (Gherkin) covers login flows, where the scenarios stay readable to people who don't write tests and double as documentation of expected behaviour. Everything else is a plain Playwright spec: cart operations, accessibility scans, performance checks, visual regression, API calls. A Gherkin layer over those adds indirection and no clarity.
+Functional testing is written entirely in BDD (Gherkin). Login and cart journeys live in `features/`, where the scenarios stay readable to people who don't write tests and double as documentation of expected behaviour. There are no plain functional specs.
 
-Forcing everything into BDD tends to produce step definitions that exist only to satisfy the format. Keeping both styles available means each test gets written at whatever level suits it.
+The technical categories are still plain Playwright specs: accessibility scans, performance checks, visual regression and API calls. Those assert on things like axe violations and HTTP status codes, which don't describe user behaviour and gain nothing from a Gherkin layer.
 
 The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI tests and [reqres.in](https://reqres.in) for API tests. Both are set through environment variables, so you can repoint them without touching code.
 
@@ -32,15 +32,15 @@ The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI t
 ```
 .
 ├── features/                       Gherkin feature files
+│   ├── cart.feature
 │   └── login.feature
 ├── steps/                          Step definitions for the above
+│   ├── cart.steps.ts
 │   └── login.steps.ts
 ├── pages/                          Page Object Models (shared)
 │   ├── LoginPage.ts
 │   └── InventoryPage.ts
 ├── tests/
-│   ├── functional/                 Plain Playwright specs
-│   │   └── login.spec.ts
 │   ├── accessibility/              axe-core scans + keyboard navigation
 │   │   └── login.a11y.spec.ts
 │   ├── non-functional/
@@ -103,7 +103,7 @@ REQRES_API_KEY=<your reqres.in API key>
 |---|---|
 | `BASE_URL` | Shared `baseURL` for all browser projects; Artillery load test target |
 | `API_BASE_URL` | `baseURL` for the `api` project only |
-| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | Functional specs, accessibility specs, load test |
+| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | BDD login and cart steps, accessibility specs, load test |
 | `REQRES_API_KEY` | API authentication test |
 
 There's no `.env.example` committed; the block above is the reference. A missing variable won't give you a clear error. It comes through as an empty string, so a login test fails on an unexpected page state rather than on a config message. If tests start failing in ways that make no sense, check `.env` first.
@@ -132,19 +132,16 @@ npm test
 
 That maps to `playwright test`, with `bddgen` running first through the `pretest` hook, so BDD scenarios are always built from current source.
 
-The full suite is 44 tests across 13 Playwright projects.
+The full suite is 65 tests across 10 Playwright projects.
 
 ### By category
 
 Projects are named `<category>-<browser>`. Pass one or more `--project` flags:
 
 ```bash
-# BDD scenarios
+# Functional journeys (BDD)
 npx playwright test --project=bdd-chromium
 npx playwright test --project=bdd-chromium --project=bdd-firefox --project=bdd-webkit
-
-# Functional specs
-npx playwright test --project=spec-chromium
 
 # Accessibility
 npx playwright test --project=a11y-chromium
@@ -160,8 +157,7 @@ Full project list:
 
 | Category | Projects |
 |---|---|
-| BDD | `bdd-chromium`, `bdd-firefox`, `bdd-webkit` |
-| Functional | `spec-chromium`, `spec-firefox`, `spec-webkit` |
+| Functional (BDD) | `bdd-chromium`, `bdd-firefox`, `bdd-webkit` |
 | Accessibility | `a11y-chromium`, `a11y-firefox`, `a11y-webkit` |
 | Non-functional | `nf-chromium`, `nf-firefox`, `nf-webkit` |
 | API | `api` |
@@ -169,7 +165,7 @@ Full project list:
 Flags can be passed through `npm test` after `--`:
 
 ```bash
-npm test -- --project=spec-chromium
+npm test -- --project=bdd-chromium
 npm test -- --headed
 npm test -- --list
 ```
@@ -202,7 +198,9 @@ No local command for this one. The ZAP baseline scan only runs through GitHub Ac
 
 ### Functional
 
-Login and cart operations against SauceDemo, split across both authoring styles.
+Login and cart operations against SauceDemo, written entirely in Gherkin. One feature file per domain.
+
+`features/cart.feature` holds two Scenario Outlines, each covering three products: adding an item and checking the cart badge reads `1`, and removing an item and checking the badge disappears. The remove outline seeds its own state through an `And "<item>" is in the cart` step rather than depending on the add scenario having run, so the scenarios stay independent and can run in any order.
 
 `features/login.feature` holds two Scenario Outlines: one for a successful login, one for the ways a login can fail. The failing outline covers an unknown user, a locked-out account, an empty username, an empty password, and a valid user with the wrong password. It asserts only that an error appears, not which error, so adding a row is cheap.
 
@@ -216,7 +214,9 @@ Examples:
 
 Anything not in that form is passed through as written. A `${VAR}` reference to a variable that isn't set throws, rather than silently logging in as an empty string.
 
-`tests/functional/login.spec.ts` holds three tests: login with valid credentials, add an item to the cart, remove an item from the cart. The two cart tests log in first through the `LoginPage` Page Object, then assert on the cart badge count.
+Product names in `cart.feature` are plain literals. They aren't credentials, so there's nothing to keep out of the file.
+
+Step definitions live in `steps/`, one file per feature, and both reuse the Page Object classes in `pages/` rather than driving locators directly.
 
 ### Accessibility
 
