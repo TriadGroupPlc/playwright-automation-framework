@@ -8,11 +8,10 @@ Feature: Accessibility
       | page       |
       | login page |
 
-    # Skipped: the inventory page fails axe's select-name rule at critical
-    # impact, because SauceDemo's product-sort dropdown has no accessible name.
-    # That breaks WCAG 4.1.2. This is a real defect in the site under test, not
-    # a test bug, so the row stays here with the assertion intact rather than
-    # being deleted. A real application under test should have this passing.
+    # Skipped: SauceDemo's product-sort dropdown has no accessible name, so
+    # axe's select-name rule fails at critical impact (WCAG 4.1.2). The bug is
+    # in the site under test. Assertion left intact - drop the tag once the
+    # dropdown is labelled.
     @skip
     Examples:
       | page           |
