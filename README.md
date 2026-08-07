@@ -34,18 +34,20 @@ The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI t
 ├── features/                       Gherkin feature files
 │   ├── accessibility.feature
 │   ├── cart.feature
-│   └── login.feature
+│   ├── login.feature
+│   └── non-functional.feature
 ├── steps/                          Step definitions for the above
 │   ├── accessibility.steps.ts
 │   ├── cart.steps.ts
+│   ├── fixtures.ts                 Shared custom `test` instance
 │   ├── login.steps.ts
-│   └── navigation.steps.ts         Shared "I am on the ..." step
+│   ├── navigation.steps.ts         Shared "I am on the ..." step
+│   └── non-functional.steps.ts
 ├── pages/                          Page Object Models (shared)
 │   ├── LoginPage.ts
 │   └── InventoryPage.ts
 ├── tests/
 │   ├── non-functional/
-│   │   ├── performance.spec.ts
 │   │   ├── responsive.spec.ts
 │   │   ├── security.spec.ts
 │   │   ├── visual.spec.ts
@@ -238,9 +240,9 @@ A separate Scenario drives the login form with Tab and Enter only, checking focu
 
 ### Non-functional
 
-Four specs under `tests/non-functional/`.
+Three specs under `tests/non-functional/`, plus performance in `features/non-functional.feature`.
 
-**Performance** is a tripwire rather than a benchmark. It asserts the login page loads inside 10 seconds, which is there to catch something catastrophic like a broken deploy. Use the load test if you want real numbers.
+**Performance** is a tripwire rather than a benchmark, and is written in Gherkin. It asserts the login page loads inside 10 seconds, which is there to catch something catastrophic like a broken deploy. Use the load test if you want real numbers. It does not use the shared `I am on the "..."` navigation step, because that step navigates without exposing how long it took; the `When` step does its own timed `page.goto` and hands the elapsed time to the `Then` step through a scenario-scoped fixture.
 
 **Visual regression** works two ways. There's a pixel screenshot comparison scoped to Chromium (see Known Limitations), and an ARIA snapshot that captures the page's accessibility tree as text. The ARIA snapshot is platform-independent, so it runs on all three browsers and picks up structural changes without any of the font-rendering fragility that comes with pixel comparison.
 

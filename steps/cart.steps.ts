@@ -1,5 +1,5 @@
 import { createBdd } from 'playwright-bdd';
-import { test } from 'playwright-bdd';
+import { test } from './fixtures';
 import { InventoryPage } from '../pages/InventoryPage';
 import { expect } from '@playwright/test';
 

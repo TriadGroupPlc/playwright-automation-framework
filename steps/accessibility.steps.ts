@@ -1,5 +1,5 @@
 import { createBdd } from 'playwright-bdd';
-import { test } from 'playwright-bdd';
+import { test } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 

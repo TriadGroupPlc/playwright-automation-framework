@@ -5,7 +5,9 @@ import 'dotenv/config';
 // Converts .feature + .steps.ts files into real Playwright tests
 const bddTestDir = defineBddConfig({
   features: 'features/*.feature',
-  steps: 'steps/*.steps.ts',
+  // Glob covers fixtures.ts as well as *.steps.ts: playwright-bdd needs to see
+  // the file exporting the shared custom `test` instance.
+  steps: 'steps/*.ts',
 });
 
 export default defineConfig({
