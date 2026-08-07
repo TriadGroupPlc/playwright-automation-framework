@@ -24,11 +24,6 @@ function resolveValue(value: string): string {
   return resolved;
 }
 
-Given('I am on the login page', async ({ page }) => {
-  const loginPage = new LoginPage(page);
-  await loginPage.goto();
-});
-
 When(
   'I log in with username {string} and password {string}',
   async ({ page }, username: string, password: string) => {

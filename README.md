@@ -4,9 +4,9 @@
 
 A reusable QA automation framework built on Playwright, meant to be picked up by other teams rather than tied to one project. It covers functional, accessibility, non-functional, load, security and API testing from a single codebase and one set of dependencies.
 
-Functional testing is written entirely in BDD (Gherkin). Login and cart journeys live in `features/`, where the scenarios stay readable to people who don't write tests and double as documentation of expected behaviour. There are no plain functional specs.
+Functional and accessibility testing are written entirely in BDD (Gherkin). Login, cart and accessibility scenarios live in `features/`, where they stay readable to people who don't write tests and double as documentation of expected behaviour. There are no plain specs for either.
 
-The technical categories are still plain Playwright specs: accessibility scans, performance checks, visual regression and API calls. Those assert on things like axe violations and HTTP status codes, which don't describe user behaviour and gain nothing from a Gherkin layer.
+The remaining technical categories are plain Playwright specs: performance checks, visual regression, responsive layout and API calls. Those assert on load timings, pixel diffs and HTTP status codes, which don't describe user behaviour and gain nothing from a Gherkin layer.
 
 The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI tests and [reqres.in](https://reqres.in) for API tests. Both are set through environment variables, so you can repoint them without touching code.
 
@@ -32,17 +32,18 @@ The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI t
 ```
 .
 ├── features/                       Gherkin feature files
+│   ├── accessibility.feature
 │   ├── cart.feature
 │   └── login.feature
 ├── steps/                          Step definitions for the above
+│   ├── accessibility.steps.ts
 │   ├── cart.steps.ts
-│   └── login.steps.ts
+│   ├── login.steps.ts
+│   └── navigation.steps.ts         Shared "I am on the ..." step
 ├── pages/                          Page Object Models (shared)
 │   ├── LoginPage.ts
 │   └── InventoryPage.ts
 ├── tests/
-│   ├── accessibility/              axe-core scans + keyboard navigation
-│   │   └── login.a11y.spec.ts
 │   ├── non-functional/
 │   │   ├── performance.spec.ts
 │   │   ├── responsive.spec.ts
@@ -103,7 +104,7 @@ REQRES_API_KEY=<your reqres.in API key>
 |---|---|
 | `BASE_URL` | Shared `baseURL` for all browser projects; Artillery load test target |
 | `API_BASE_URL` | `baseURL` for the `api` project only |
-| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | BDD login and cart steps, accessibility specs, load test |
+| `SAUCE_USERNAME` / `SAUCE_PASSWORD` | The shared BDD navigation step, load test |
 | `REQRES_API_KEY` | API authentication test |
 
 There's no `.env.example` committed; the block above is the reference. A missing variable won't give you a clear error. It comes through as an empty string, so a login test fails on an unexpected page state rather than on a config message. If tests start failing in ways that make no sense, check `.env` first.
@@ -132,19 +133,20 @@ npm test
 
 That maps to `playwright test`, with `bddgen` running first through the `pretest` hook, so BDD scenarios are always built from current source.
 
-The full suite is 65 tests across 10 Playwright projects.
+The full suite is 68 tests across 7 Playwright projects.
 
 ### By category
 
 Projects are named `<category>-<browser>`. Pass one or more `--project` flags:
 
 ```bash
-# Functional journeys (BDD)
+# All BDD scenarios (functional and accessibility)
 npx playwright test --project=bdd-chromium
 npx playwright test --project=bdd-chromium --project=bdd-firefox --project=bdd-webkit
 
-# Accessibility
-npx playwright test --project=a11y-chromium
+# One feature only, by its Feature name
+npx playwright test --project=bdd-chromium -g "Accessibility"
+npx playwright test --project=bdd-chromium -g "Cart"
 
 # Non-functional (performance, visual, responsive, security)
 npx playwright test --project=nf-chromium
@@ -157,8 +159,7 @@ Full project list:
 
 | Category | Projects |
 |---|---|
-| Functional (BDD) | `bdd-chromium`, `bdd-firefox`, `bdd-webkit` |
-| Accessibility | `a11y-chromium`, `a11y-firefox`, `a11y-webkit` |
+| BDD (functional, accessibility) | `bdd-chromium`, `bdd-firefox`, `bdd-webkit` |
 | Non-functional | `nf-chromium`, `nf-firefox`, `nf-webkit` |
 | API | `api` |
 
@@ -216,11 +217,24 @@ Anything not in that form is passed through as written. A `${VAR}` reference to 
 
 Product names in `cart.feature` are plain literals. They aren't credentials, so there's nothing to keep out of the file.
 
-Step definitions live in `steps/`, one file per feature, and both reuse the Page Object classes in `pages/` rather than driving locators directly.
+Step definitions live in `steps/`, one file per feature, and they drive the Page Object classes in `pages/` rather than locators directly.
+
+`steps/navigation.steps.ts` is the exception, holding a single step shared by every feature:
+
+```gherkin
+Given I am on the "login page"
+Given I am on the "inventory page"
+```
+
+`inventory page` performs a real login with `SAUCE_USERNAME` and `SAUCE_PASSWORD`, since that is the only way to reach it. An unrecognised page name throws and names the ones it knows, rather than leaving the browser on a blank page for a later step to fail on confusingly.
 
 ### Accessibility
 
-Two tests in `tests/accessibility/login.a11y.spec.ts`. The first runs an axe-core scan of the login page and asserts zero violations across the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` rule sets. The second tabs through username, password and login button, checking focus lands in the right place at each step and that Enter submits the form. That second test catches focus-order and keyboard-trap problems a static rule scan will miss.
+`features/accessibility.feature`, written in Gherkin like the functional suites and running in the same `bdd-*` projects.
+
+A Scenario Outline runs an axe-core scan against both the login page and the inventory page, asserting zero violations across the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` rule sets. Adding another page is one row in the Examples table, provided the shared navigation step knows how to reach it.
+
+A separate Scenario drives the login form with Tab and Enter only, checking focus lands in the right place at each step and that Enter submits. It stays a plain Scenario rather than an Outline because there is one keyboard path through the form, not a set of cases. It catches focus-order and keyboard-trap problems a static rule scan will miss.
 
 ### Non-functional
 
@@ -291,8 +305,10 @@ There's a second consequence. Variables are available to `pull_request` runs fro
 
 **The HSTS check is skipped rather than passing.** `tests/non-functional/security.spec.ts` contains a skipped test for the `strict-transport-security` header. SauceDemo's static content is served through infrastructure that doesn't set it. The assertion itself is correct and the gap is in the site, so the test stays in place, skipped, with the reason documented inline. Any real application under test should have this check enabled and passing.
 
+**The inventory page fails its WCAG scan, and that row is skipped.** `features/accessibility.feature` scans both the login page and the inventory page. The inventory row is skipped because SauceDemo's product-sort dropdown has no accessible name, failing axe's `select-name` rule at critical impact and breaking WCAG 4.1.2. It fails identically on all three browsers, so it is deterministic rather than flaky. As with the HSTS check, the assertion is correct and the defect is in the site, so the row stays in place tagged `@skip` with the reason documented inline rather than being deleted. The login page row still runs on all three browsers.
+
 **Pixel visual regression covers Chromium only.** Pixel baselines are specific to both browser and operating system, so full coverage would mean maintaining nine PNGs (three browsers × three platforms) and regenerating all of them on every legitimate UI change. The pixel test is scoped to `nf-chromium` instead. The ARIA structural snapshot still runs on all three browsers, so structural regressions get caught everywhere. Per-browser rendering differences don't.
 
-**The WebKit keyboard-focus test is flaky in CI.** `login form is fully keyboard accessible` fails occasionally on WebKit under Linux, where the first `Tab` press can race the document acquiring focus. It passes on retry and doesn't fail the build, so it hasn't been root-caused. It leans on the retry policy instead of being deterministic.
+**The WebKit keyboard-focus scenario is flaky in CI.** `Login form is usable with the keyboard alone` fails occasionally under `bdd-webkit` on Linux, where the first `Tab` press can race the document acquiring focus. It passes on retry and doesn't fail the build, so it hasn't been root-caused. It leans on the retry policy instead of being deterministic.
 
 **No TypeScript configuration.** There's no `tsconfig.json` and `@types/node` isn't installed, so editors flag `Cannot find name 'process'` in any file reading environment variables. Playwright transpiles without type-checking, so test execution is unaffected. It's editor noise. Installing `@types/node` clears it.
