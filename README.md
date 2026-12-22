@@ -6,7 +6,7 @@ A reusable QA automation framework built on Playwright, meant to be picked up by
 
 Functional and accessibility testing are written entirely in BDD (Gherkin). Login, cart and accessibility scenarios live in `features/`, where they stay readable to people who don't write tests and double as documentation of expected behaviour. There are no plain specs for either.
 
-The remaining technical categories are plain Playwright specs: performance checks, visual regression, responsive layout and API calls. Those assert on load timings, pixel diffs and HTTP status codes, which don't describe user behaviour and gain nothing from a Gherkin layer.
+Performance checks are also written in BDD, in `features/non-functional.feature`. The remaining technical categories are plain Playwright specs: visual regression, responsive layout and API calls. Those assert on pixel diffs and HTTP status codes, which don't describe user behaviour and gain nothing from a Gherkin layer.
 
 The suite currently runs against [SauceDemo](https://www.saucedemo.com) for UI tests and [reqres.in](https://reqres.in) for API tests. Both are set through environment variables, so you can repoint them without touching code.
 
